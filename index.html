@@ -830,6 +830,12 @@ function setSubTipoVT(sub){
   popularFornecedores();
   checkReady();
 }
+// Rótulo de exibição para linhas da Razão cujo Nome Fantasia veio vazio (a chave de
+// classificação continua usando o Cli/For — ou o nome bruto vazio — e nunca este rótulo).
+function rotuloSemNomeFantasia(codigo){
+  const cod=String(codigo||"").trim().replace(/\.0$/,"");
+  return (cod&&cod!=="0")?("(sem nome fantasia — Cli/For "+cod+")"):"(sem nome fantasia)";
+}
 function chaveFornecedor(fil,codigo,nome){
   const cod=String(codigo||"").trim().replace(/\.0$/,"");
   if(cod && cod!=="0") return fil+"||COD||"+cod;
@@ -852,18 +858,20 @@ function popularFornecedores(){
   // Exibe o nome que aparece com mais frequência para aquele código+filial.
   const porChave={};
   linhas.forEach(r=>{
+    // Nome Fantasia vazio NÃO tira a linha da lista: ela aparece agrupada pelo Cli/For (ou, sem
+    // código, como "(sem nome fantasia)") para que dê para escolher se entra neste rateio.
     const nome=String(r[mn["nf-nfant"]]||"").trim();
-    if(!nome) return; // sem nome fantasia — é evento de folha, não fornecedor real
     const fil=pad6(r[mn["nf-codfil"]]||"");
     const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
     const chave=chaveFornecedor(fil,codigo,nome);
-    if(!porChave[chave]) porChave[chave]={chave,fil,total:0,nomesContagem:{}};
+    if(!porChave[chave]) porChave[chave]={chave,fil,codigo,total:0,nomesContagem:{}};
     porChave[chave].total+=toN(r[mn["nf-val"]]);
-    porChave[chave].nomesContagem[nome]=(porChave[chave].nomesContagem[nome]||0)+1;
+    if(nome) porChave[chave].nomesContagem[nome]=(porChave[chave].nomesContagem[nome]||0)+1;
   });
   const lista=Object.values(porChave).map(c=>{
     let nomeEscolhido="",maxCount=-1;
     Object.entries(c.nomesContagem).forEach(([nome,count])=>{ if(count>maxCount){ maxCount=count; nomeEscolhido=nome; } });
+    if(!nomeEscolhido) nomeEscolhido=rotuloSemNomeFantasia(c.codigo);
     return {chave:c.chave,fil:c.fil,nome:nomeEscolhido,total:c.total};
   }).sort((a,b)=>a.fil.localeCompare(b.fil)||Math.abs(b.total)-Math.abs(a.total));
 
@@ -988,17 +996,18 @@ function popularFornecedoresAM(){
 
   const porChave={};
   linhas.forEach(r=>{
+    // Nome Fantasia vazio NÃO tira a linha da lista (agrupa por Cli/For ou "(sem nome fantasia)")
     const nome=String(r[mn["nf-nfant"]]||"").trim();
-    if(!nome) return; // sem nome fantasia — evento de folha, não fornecedor real
     const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
     const chave=chaveFornecedorSimples(codigo,nome);
     if(!porChave[chave]) porChave[chave]={chave,codigo,total:0,nomesContagem:{}};
     porChave[chave].total+=toN(r[mn["nf-val"]]);
-    porChave[chave].nomesContagem[nome]=(porChave[chave].nomesContagem[nome]||0)+1;
+    if(nome) porChave[chave].nomesContagem[nome]=(porChave[chave].nomesContagem[nome]||0)+1;
   });
   const lista=Object.values(porChave).map(c=>{
     let nomeEscolhido="",maxCount=-1;
     Object.entries(c.nomesContagem).forEach(([nome,count])=>{ if(count>maxCount){ maxCount=count; nomeEscolhido=nome; } });
+    if(!nomeEscolhido) nomeEscolhido=rotuloSemNomeFantasia(c.codigo);
     return {chave:c.chave,codigo:c.codigo,nome:nomeEscolhido,total:c.total};
   }).sort((a,b)=>Math.abs(b.total)-Math.abs(a.total));
 
@@ -1105,24 +1114,26 @@ function popularDeParaFornecedor(){
     const filLinha=String(parseInt(String(r[mn["nf-codfil"]]||"0"),10));
     const regra=DEPARA_CC.find(d=>String(parseInt(d.filDE,10))===filLinha);
     if(!regra) return;
+    // Nome Fantasia vazio NÃO esconde a linha: a chave usa o Cli/For (ou o nome bruto vazio),
+    // exatamente como deveExcluirViaDePara() faz no rateio, e o rótulo mostra "(sem nome fantasia…)".
     const nome=String(r[mn["nf-nfant"]]||"").trim();
-    if(!nome) return;
     const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
     const chaveForn=chaveFornecedorSimples(codigo,nome);
     const chave=chaveForn+"||"+regra.filDE+"||"+regra.ccDE;
     if(!porChave[chave]) porChave[chave]={chave,codigo,regra,total:0,nomesContagem:{}};
     porChave[chave].total+=toN(r[mn["nf-val"]]);
-    porChave[chave].nomesContagem[nome]=(porChave[chave].nomesContagem[nome]||0)+1;
+    if(nome) porChave[chave].nomesContagem[nome]=(porChave[chave].nomesContagem[nome]||0)+1;
   });
   Object.values(porChave).forEach(c=>{
     let nomeEscolhido="",maxCount=-1;
     Object.entries(c.nomesContagem).forEach(([nome,count])=>{ if(count>maxCount){ maxCount=count; nomeEscolhido=nome; } });
+    if(!nomeEscolhido) nomeEscolhido=rotuloSemNomeFantasia(c.codigo);
     itens.push({
       label:nomeEscolhido+" — CC "+c.regra.ccDE+" (padrão: → "+c.regra.filPARA+"/"+c.regra.nomePARA+")",
       valor:c.total,
-      isChecked:()=>!deveExcluirViaDePara(c.codigo,nomeEscolhido,c.regra.filDE,c.regra.ccDE),
+      isChecked:()=>!deParaExcluirFornecedor.has(c.chave),
       onToggle:(checked)=>{
-        const chaveFull=chaveDeParaForn(c.codigo,nomeEscolhido,c.regra.filDE,c.regra.ccDE);
+        const chaveFull=c.chave;
         if(!checked) deParaExcluirFornecedor.add(chaveFull); else deParaExcluirFornecedor.delete(chaveFull);
         salvarSetPersistido("rateio_depara_exclusoes",deParaExcluirFornecedor);
       }
@@ -1807,14 +1818,14 @@ function runRateio(){
       if((tipoRateioSelecionado==="ALIMENTACAO COLABORADORES"||tipoRateioSelecionado==="TRANSPORTE COLABORADORES") && ehFilialExcluidaAlim(pad6(r[mn["nf-codfil"]]||""))) return false;
       if(usaSeletorFornecedor()){
         const nfant=mn["nf-nfant"]?String(r[mn["nf-nfant"]]||"").trim():"";
-        if(!nfant) return false; // sem nome fantasia — evento de folha, não entra no rateio por fornecedor
+        // Nome Fantasia vazio segue a classificação escolhida (por Cli/For ou "(sem nome fantasia)")
         const filLinha=pad6(r[mn["nf-codfil"]]||"");
         const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
         return isMarcadoAtual(chaveFornecedor(filLinha,codigo,nfant));
       }
       if(usaSeletorFornecedorAM()){
         const nfant=mn["nf-nfant"]?String(r[mn["nf-nfant"]]||"").trim():"";
-        if(!nfant) return false; // sem nome fantasia — evento de folha, não entra no rateio por fornecedor
+        // Nome Fantasia vazio segue a classificação escolhida (por Cli/For ou "(sem nome fantasia)")
         const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
         return isMarcadoAtualAM(chaveFornecedorSimples(codigo,nfant));
       }
@@ -1830,18 +1841,18 @@ function runRateio(){
         if(isEvento) return;
         if(String(r[mn["nf-cger"]]||"").trim().toUpperCase()!==tipoRateioSelecionado.toUpperCase()) return;
         const nfant=String(r[mn["nf-nfant"]]||"").trim();
-        if(!nfant) return; // evento de folha — não é fornecedor, não entra na auditoria
         const filLinha=pad6(r[mn["nf-codfil"]]||"");
         const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
         const chave=chaveFornecedor(filLinha,codigo,nfant);
         if(isMarcadoAtual(chave)) return;
-        if(!porForaFornecedor[chave]) porForaFornecedor[chave]={filial:filLinha,valor:0,nomesContagem:{}};
+        if(!porForaFornecedor[chave]) porForaFornecedor[chave]={filial:filLinha,codigo,valor:0,nomesContagem:{}};
         porForaFornecedor[chave].valor+=toN(r[mn["nf-val"]]);
-        porForaFornecedor[chave].nomesContagem[nfant]=(porForaFornecedor[chave].nomesContagem[nfant]||0)+1;
+        if(nfant) porForaFornecedor[chave].nomesContagem[nfant]=(porForaFornecedor[chave].nomesContagem[nfant]||0)+1;
       });
       fornecedoresExcluidos.push(...Object.values(porForaFornecedor).map(f=>{
         let nomeEscolhido="",maxCount=-1;
         Object.entries(f.nomesContagem).forEach(([nome,count])=>{ if(count>maxCount){ maxCount=count; nomeEscolhido=nome; } });
+        if(!nomeEscolhido) nomeEscolhido=rotuloSemNomeFantasia(f.codigo);
         return {fornecedor:nomeEscolhido,filial:f.filial,valor:f.valor};
       }));
     }
@@ -1852,17 +1863,17 @@ function runRateio(){
         if(isEvento) return;
         if(String(r[mn["nf-cger"]]||"").trim().toUpperCase()!==tipoRateioSelecionado.toUpperCase()) return;
         const nfant=String(r[mn["nf-nfant"]]||"").trim();
-        if(!nfant) return;
         const codigo=mn["nf-clifor"]?r[mn["nf-clifor"]]:"";
         const chave=chaveFornecedorSimples(codigo,nfant);
         if(isMarcadoAtualAM(chave)) return;
-        if(!porForaFornecedorAM[chave]) porForaFornecedorAM[chave]={filial:"(todas)",valor:0,nomesContagem:{}};
+        if(!porForaFornecedorAM[chave]) porForaFornecedorAM[chave]={filial:"(todas)",codigo,valor:0,nomesContagem:{}};
         porForaFornecedorAM[chave].valor+=toN(r[mn["nf-val"]]);
-        porForaFornecedorAM[chave].nomesContagem[nfant]=(porForaFornecedorAM[chave].nomesContagem[nfant]||0)+1;
+        if(nfant) porForaFornecedorAM[chave].nomesContagem[nfant]=(porForaFornecedorAM[chave].nomesContagem[nfant]||0)+1;
       });
       fornecedoresExcluidos.push(...Object.values(porForaFornecedorAM).map(f=>{
         let nomeEscolhido="",maxCount=-1;
         Object.entries(f.nomesContagem).forEach(([nome,count])=>{ if(count>maxCount){ maxCount=count; nomeEscolhido=nome; } });
+        if(!nomeEscolhido) nomeEscolhido=rotuloSemNomeFantasia(f.codigo);
         return {fornecedor:nomeEscolhido,filial:f.filial,valor:f.valor};
       }));
     }
