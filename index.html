@@ -135,6 +135,12 @@ label span[style*="color:red"]{color:#C62828!important}
 .ubox .fn.loading{color:var(--brand-600)}
 .ubox input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:1}
 .ubox:has(input:disabled){opacity:.4;pointer-events:none;filter:grayscale(.4)}
+.ubox-actions{display:none;position:relative;z-index:2;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ubox.filled .ubox-actions{display:flex}
+.ub-btn{font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--brand-600);background:#fff;color:var(--brand-600);cursor:pointer;transition:background .15s,color .15s}
+.ub-btn:hover{background:var(--brand-600);color:#fff}
+.ub-btn.ub-del{border-color:#d4a5a5;color:#a33}
+.ub-btn.ub-del:hover{background:#a33;border-color:#a33;color:#fff}
 .filelist{position:relative;z-index:3;margin-top:10px;display:flex;flex-direction:column;gap:5px}
 .fileitem{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 6px 5px 10px}
 .fileitem .fname{flex:1;min-width:0;font-size:11.5px;color:var(--brand-800);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -182,6 +188,16 @@ label span[style*="color:red"]{color:#C62828!important}
 
 /* ================= Resultado ================= */
 #result-area .card{margin-bottom:0}
+#result-area .card+.card{margin-top:20px}
+#tbl-pend-cc td{white-space:normal;max-width:none;vertical-align:top}
+#tbl-pend-cc td:nth-child(1){min-width:220px;font-weight:600;color:var(--brand-800)}
+#tbl-pend-cc td:nth-child(2){text-align:center}
+.pend-input{width:100%;min-width:200px;height:38px;border:1.5px solid var(--yellow);border-radius:var(--r-sm);padding:0 12px;font-size:13px;background:#FFFDF2;color:var(--ink)}
+.pend-input:focus{outline:none;border-color:var(--brand-600);box-shadow:0 0 0 3px rgba(30,111,217,.16);background:#fff}
+.pend-desc{display:block;font-size:11.5px;color:var(--seal-ink);margin-top:4px;font-weight:600}
+.pend-desc.pend-erro,.pend-msg.pend-erro{color:var(--err)}
+.pend-actions{margin-top:16px}
+.pend-msg{font-size:12.5px;color:var(--slate);font-weight:600}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:18px;align-items:stretch}
 .metric{background:var(--frost);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 .metric .lb{font-size:10.5px;color:var(--slate);text-transform:uppercase;letter-spacing:.09em;font-weight:700;margin-bottom:6px}
@@ -316,8 +332,8 @@ tr:last-child td{border-bottom:none}
 <div class="card" id="sec-uploads">
   <div class="ct"><span class="num">2</span><div><div class="ttl">Bases e arquivos</div><div class="cdesc">Envie o Razão/NF e as bases da Folha (.xlsx, .xls ou .csv). Os campos com * são obrigatórios.</div></div></div>
   <div class="grid">
-    <div class="ubox"><label>Razão / NF <span style="color:red">*</span><div class="fn" id="fn-nf">nenhum arquivo</div></label><input type="file" id="f-nf" accept=".xlsx,.xls,.csv"></div>
-    <div class="ubox" id="box-ben"><label>Benefícios (CPF+Valor) <span style="color:red">*</span><div class="fn" id="fn-ben">nenhum arquivo</div></label><input type="file" id="f-ben" accept=".xlsx,.xls,.csv"></div>
+    <div class="ubox"><label>Razão / NF <span style="color:red">*</span><div class="fn" id="fn-nf">nenhum arquivo</div></label><input type="file" id="f-nf" accept=".xlsx,.xls,.csv"><div class="ubox-actions"><button type="button" class="ub-btn" data-act="replace" data-key="nf">Substituir arquivo</button><button type="button" class="ub-btn ub-del" data-act="remove" data-key="nf">Remover</button></div></div>
+    <div class="ubox" id="box-ben"><label>Benefícios (CPF+Valor) <span style="color:red">*</span><div class="fn" id="fn-ben">nenhum arquivo</div></label><input type="file" id="f-ben" accept=".xlsx,.xls,.csv"><div class="ubox-actions"><button type="button" class="ub-btn" data-act="replace" data-key="ben">Substituir arquivo</button><button type="button" class="ub-btn ub-del" data-act="remove" data-key="ben">Remover</button></div></div>
     <div class="ubox"><label>Base com CPF <span style="color:red">*</span><div class="fn" id="fn-b1">nenhum arquivo</div></label><input type="file" id="f-b1" accept=".xlsx,.xls,.csv" multiple><div class="filelist" id="filelist-b1"></div></div>
     <div class="ubox"><label>Base sem CPF <span style="color:red">*</span><div class="fn" id="fn-b2">nenhum arquivo</div></label><input type="file" id="f-b2" accept=".xlsx,.xls,.csv" multiple><div class="filelist" id="filelist-b2"></div></div>
     <div class="ubox" id="box-cargos"><label>Tabela de Cargos — Seguro de Vida<div class="fn" id="fn-cargos">nenhum arquivo — usando tabela padrão</div></label><input type="file" id="f-cargos" accept=".xlsx,.xls,.csv" disabled></div>
@@ -387,6 +403,14 @@ tr:last-child td{border-bottom:none}
     <div style="margin-bottom:.75rem" id="dl-area"></div>
     <div style="font-size:12px;color:#6b7280;margin-bottom:.5rem" id="status-msg"></div>
     <div class="tw"><table id="preview-table"></table></div>
+  </div>
+
+  <div class="card hidden" id="sec-pend-cc">
+    <div class="ct"><span class="num">!</span><div><div class="ttl">Pend&ecirc;ncias de Centro de Custo</div><div class="cdesc">Medicina do Trabalho &middot; colaboradores da Fatura que n&atilde;o est&atilde;o na Folha</div></div></div>
+    <p class="hint" id="txt-pend-cc"></p>
+    <div class="tw"><table id="tbl-pend-cc"></table></div>
+    <datalist id="dl-cc-pend"></datalist>
+    <div class="row pend-actions"><button class="btn btn-p" id="btn-salvar-pend-cc" type="button">Salvar CCs e reprocessar</button><span id="msg-pend-cc" class="pend-msg"></span></div>
   </div>
 </div>
 
@@ -551,6 +575,40 @@ function salvarSetPersistido(chave,set){
 function limparPersistido(...chaves){
   try{ chaves.forEach(c=>localStorage.removeItem(c)); }catch(e){}
 }
+// Mapa {chave: valor} persistido (usado no CC por Cargo da Medicina do Trabalho).
+function carregarMapaPersistido(chave){
+  try{
+    const raw=localStorage.getItem(chave);
+    const obj=raw?JSON.parse(raw):{};
+    return (obj&&typeof obj==="object"&&!Array.isArray(obj))?obj:{};
+  }catch(e){ return {}; }
+}
+function salvarMapaPersistido(chave,obj){
+  try{ localStorage.setItem(chave,JSON.stringify(obj)); }catch(e){}
+}
+// Medicina do Trabalho — colaboradores da Fatura que NÃO estão na Folha (ex: exame admissional
+// de quem não foi efetivado) precisam de um Centro de Custo para entrar no rateio. O De-Para
+// Setor+Cargo embutido só funciona quando a Fatura traz "Nome Setor" (formato antigo); no
+// formato novo (nov/2026) não há setor. Por isso o CC também pode ser informado POR CARGO,
+// direto na tela de resultado, e fica salvo neste navegador para os próximos meses.
+const CHAVE_MEDTRAB_CC_CARGO="rateio_medtrab_cc_cargo";
+const medtrabCcPorCargo=carregarMapaPersistido(CHAVE_MEDTRAB_CC_CARGO); // {CARGO_NORMALIZADO: "02070390013"}
+// Cargos que, na tabela embutida, levam sempre o MESMO CC independentemente do setor —
+// nesses, o CC é conhecido sem precisar do setor (resultado idêntico ao De-Para Setor+Cargo).
+let _ccUnicoPorCargoCache=null;
+function ccUnicoPorCargoMedTrab(){
+  if(_ccUnicoPorCargoCache) return _ccUnicoPorCargoCache;
+  const porCargo={};
+  DEPARA_SETOR_CARGO_MEDTRAB.forEach(d=>{
+    const cargo=normNome(d["Cargo"]);
+    if(!cargo) return;
+    if(!porCargo[cargo]) porCargo[cargo]={ccs:new Set(),desc:d["Descrição Gerencial"]||""};
+    porCargo[cargo].ccs.add(padCC(d["Centro"]));
+  });
+  const unico={};
+  Object.entries(porCargo).forEach(([cargo,v])=>{ if(v.ccs.size===1) unico[cargo]={cc:[...v.ccs][0],desc:v.desc}; });
+  return (_ccUnicoPorCargoCache=unico);
+}
 // Compara períodos (ANOCOMP/MESCOMP) de forma robusta: normaliza para número puro
 // (remove qualquer caractere não-dígito) e constrói uma Data real para comparação —
 // evita erro quando os valores vêm como texto ou com formatação inesperada entre arquivos,
@@ -635,6 +693,7 @@ document.getElementById("f-nf").addEventListener("change",async function(){
   const fn=document.getElementById("fn-nf");
   fn.innerHTML='<span class="loading-spinner"></span>carregando...'; fn.classList.add("loading");
   delete parsed.nf;
+  parsed._nfSintetica=false; // um Razão/NF real substitui a provisão sintética da Fatura
   subTipoVT="TRANSPORTE";
   parsed.nf=await readFile(f);
   fn.classList.remove("loading"); fn.textContent=f.name;
@@ -681,6 +740,10 @@ document.getElementById("f-fatura-medtrab").addEventListener("change",async func
   parsed.fatura=await readFaturaMedTrabalho(f);
   fn.classList.remove("loading");
   fn.textContent=f.name+" — "+parsed.fatura.resumo.length+" unidade(s), "+parsed.fatura.listagem.length+" colaborador(es)";
+  if(!parsed.fatura.listagem.length||!parsed.fatura.resumo.length){
+    // Sem colaboradores (ou sem unidades) o rateio sairia vazio, sem nenhum erro — avisa na hora.
+    fn.textContent+=" ⚠ leitura incompleta: confira as abas da Fatura (1ª Resumo com coluna UNIDADE; 2ª Listagem com coluna Nome Funcionário)";
+  }
 
   // Se ainda não há Razão/NF real carregada, monta a provisão automaticamente a partir da
   // Fatura (VALOR TOTAL por unidade) — reaproveita a mesma tela de mapeamento de colunas,
@@ -1226,6 +1289,10 @@ function aplicarConfigCompartilhada(data){
     else fornecedoresComoNormalAM.delete(c);
   });
   (data.depara_exclusoes||[]).forEach(c=>deParaExcluirFornecedor.add(c));
+  if(data.medtrab_cc_cargo&&typeof data.medtrab_cc_cargo==="object"){
+    Object.entries(data.medtrab_cc_cargo).forEach(([cargo,cc])=>{ if(cargo&&cc) medtrabCcPorCargo[cargo]=String(cc); });
+    salvarMapaPersistido(CHAVE_MEDTRAB_CC_CARGO,medtrabCcPorCargo);
+  }
   salvarSetPersistido("rateio_vt_classificacao",fornecedoresComoTransporte);
   salvarSetPersistido("rateio_vt_vistos",fornecedoresVistos);
   salvarSetPersistido("rateio_am_classificacao",fornecedoresComoNormalAM);
@@ -1253,6 +1320,7 @@ function exportarConfigCompartilhada(){
     am_classificacao:[...fornecedoresComoNormalAM],
     am_vistos:[...fornecedoresAMVistos],
     depara_exclusoes:[...deParaExcluirFornecedor],
+    medtrab_cc_cargo:{...medtrabCcPorCargo},
     exportadoEm:new Date().toISOString()
   };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
@@ -1326,6 +1394,44 @@ function construirObjetosDeArray(arr2d,idxCabecalho){
   }
   return rows;
 }
+// Formato novo da Listagem (a partir de nov/2026): não há "Nome Unidade", só a sigla da unidade
+// (coluna "Col_.Sigla", ex: "VGS", "GYN"). O resto da ferramenta compara essa unidade com a
+// "UNIDADE" do Resumo pela sigla (extrairSiglaUnidade), então aqui descobrimos a qual unidade do
+// Resumo cada sigla corresponde e gravamos esse texto em "Nome Unidade". Ordem: sigla igual →
+// única sigla do Resumo que começa com ela (ex: "SSA" → "SALVADOR (SSA II)") → entre várias,
+// a única com vidas > 0 (ex: "GYN" → GYNI, já que GYNII veio com 0 vidas). Sem correspondência
+// segura, mantém a sigla bruta (só afeta o desempate de unidades que dividem a mesma filial).
+function normalizarListagemFatura(listagem,resumo){
+  if(!listagem||!listagem.length) return listagem;
+  if(listagem.some(r=>String(r["Nome Unidade"]||"").trim())) return listagem; // formato antigo
+  const colSigla=Object.keys(listagem[0]).find(h=>/sigla/i.test(h));
+  if(!colSigla) return listagem;
+  const unidades=(resumo||[])
+    .filter(r=>String(r["UNIDADE"]||"").trim().toUpperCase()!=="TOTAL" && String(r["UNIDADE"]||"").trim())
+    .map(r=>({unidade:String(r["UNIDADE"]).trim(),sigla:extrairSiglaUnidade(r["UNIDADE"]),vidas:toN(r["Nº VIDAS"])}));
+  const cache={};
+  function resolver(bruta){
+    const sig=bruta.replace(/[^A-Z0-9]/gi,"").toUpperCase();
+    if(cache[sig]!==undefined) return cache[sig];
+    let out=bruta;
+    const exata=unidades.find(u=>u.sigla===sig);
+    if(exata) out=exata.unidade;
+    else {
+      const cands=unidades.filter(u=>u.sigla.startsWith(sig));
+      if(cands.length===1) out=cands[0].unidade;
+      else if(cands.length>1){
+        const comVidas=cands.filter(u=>u.vidas>0);
+        if(comVidas.length===1) out=comVidas[0].unidade;
+      }
+    }
+    return (cache[sig]=out);
+  }
+  listagem.forEach(r=>{
+    const s=String(r[colSigla]||"").trim();
+    if(s) r["Nome Unidade"]=resolver(s);
+  });
+  return listagem;
+}
 function readFaturaMedTrabalho(f){
   return new Promise(res=>{
     const r=new FileReader();
@@ -1339,7 +1445,12 @@ function readFaturaMedTrabalho(f){
       const arrExcedente=nomes[3]?XLSX.utils.sheet_to_json(wb.Sheets[nomes[3]],{header:1,defval:""}):[];
 
       const resumo=construirObjetosDeArray(arrResumo,acharLinhaCabecalho(arrResumo,"UNIDADE"));
-      const listagem=construirObjetosDeArray(arrListagem,acharLinhaCabecalho(arrListagem,"Nome Unidade"));
+      // Cabeçalho da Listagem: formato antigo traz "Nome Unidade"; a partir de nov/2026 o prestador
+      // passou a enviar "Col_.Sigla"/"Reg_.Regional" (sem "Nome Unidade"/"Nome Setor"). Se não achar
+      // por "Nome Unidade", procura pela coluna "Nome Funcionário", que existe nos dois formatos.
+      let idxCabListagem=acharLinhaCabecalho(arrListagem,"Nome Unidade");
+      if(idxCabListagem<0) idxCabListagem=acharLinhaCabecalho(arrListagem,"Nome Funcionário");
+      const listagem=normalizarListagemFatura(construirObjetosDeArray(arrListagem,idxCabListagem),resumo);
       const exames=construirObjetosDeArray(arrExames,acharLinhaCabecalho(arrExames,"Empresa"));
       const excedente=construirObjetosDeArray(arrExcedente,acharLinhaCabecalho(arrExcedente,"Empresa"));
 
@@ -1456,6 +1567,8 @@ function runRateio(){
     window._bradescoRatGerado=false;
     window._seguroVidaStats=null;
     window._cargosNaoEncontrados=null;
+    window._medtrabPendentes=[];
+    window._medtrabStatsCC=null;
     const mn=gm("nf"), mb=gm("ben");
     const dp=document.getElementById("p-data").value;
     const mmaaaa=getMmAaaa();
@@ -1471,6 +1584,7 @@ function runRateio(){
     const ccDescMap={};
     fonteCC.forEach(r=>{ ccDescMap[String(r["Centro"]||"").trim()]=r["Descrição Gerencial"]; });
     window._ccBaseStats={usouBaseEnviada:!!(parsed.ccBase&&parsed.ccBase.length),qtd:fonteCC.length};
+    window._ccDescMapAtual=ccDescMap; // usado pela tela de pendências de CC (Medicina do Trabalho)
 
     // Passo 1: Base sem CPF -> chapInfo + nomeInfoB2
     const chapInfo={}, nomeInfoB2={};
@@ -1716,13 +1830,32 @@ function runRateio(){
         // 2ª passada: NÃO encontrados na Folha — tenta De-Para por Setor+Cargo (casos ASO/
         // não efetivados). Se achar o CC E a filial da unidade, entra no rateio normalmente;
         // senão, vai para Pendências como antes.
+        // Ordem para achar o CC: (1) De-Para Setor+Cargo (quando a Fatura traz o setor);
+        // (2) CC que o usuário informou/salvou para o CARGO; (3) cargo que na tabela embutida
+        // tem um único CC possível. Sem nenhum dos três, vai para Pendências e aparece na tela
+        // de resultado para ser preenchido (e salvo) — ver renderPendMedTrab().
+        const pendentesCC=[];
+        const statsCC={setorCargo:0,salvoPorCargo:0,unicoPorCargo:0};
+        window._medtrabPendentes=pendentesCC;
+        window._medtrabStatsCC=statsCC;
+        const ccUnicoPorCargo=ccUnicoPorCargoMedTrab();
         naoEncontrados.forEach(f=>{
           const nomeColab=normNome(f["Nome Funcionário"]||"");
-          const chaveSC=normNome(f["Nome Setor"])+"||"+normNome(f["Nome Cargo"]);
-          const deParaInfo=deParaSetorCargo[chaveSC];
+          const cargoNorm=normNome(f["Nome Cargo"]);
+          const chaveSC=normNome(f["Nome Setor"])+"||"+cargoNorm;
+          let deParaInfo=deParaSetorCargo[chaveSC];
+          if(deParaInfo) statsCC.setorCargo++;
+          else if(cargoNorm&&medtrabCcPorCargo[cargoNorm]){
+            deParaInfo={cc:padCC(medtrabCcPorCargo[cargoNorm]),desc:""};
+            statsCC.salvoPorCargo++;
+          } else if(cargoNorm&&ccUnicoPorCargo[cargoNorm]){
+            deParaInfo=ccUnicoPorCargo[cargoNorm];
+            statsCC.unicoPorCargo++;
+          }
           const filCodASO=filialMaisComumPorUnidade[String(f["Nome Unidade"]||"")];
           if(!deParaInfo||!filCodASO){
             semCC.push({cpf:"",nome:nomeColab,setor:f["Nome Setor"]||"",cargo:f["Nome Cargo"]||""});
+            if(!deParaInfo&&cargoNorm) pendentesCC.push({nome:nomeColab,cargo:cargoNorm,unidade:String(f["Nome Unidade"]||"")});
             return;
           }
           const fdataFil=filialByCod[filCodASO]||"";
@@ -2332,8 +2465,89 @@ function runRateio(){
 
     outputRows=out;
     showResult(out,semCC,nfF.length,nfsComProblema,validacaoBeneficios,colabsDemitidos,resumoFilialArr,fornecedoresExcluidos,concentracaoRisco,cpfNomesDivergentes,ajustesArredondamento,window._seguroVidaStats,window._cargosNaoEncontrados,impactoRegrasEspeciais,rateioPorColaboradorArr,window._ccBaseStats,provisoesMedTrabalho,colabsSemNF);
+    renderPendMedTrab();
   } catch(e){ alert("Erro: "+e.message); console.error(e); }
 }
+
+// ---- Medicina do Trabalho: tela para preencher o CC dos colaboradores sem CC (por cargo) ----
+function renderPendMedTrab(){
+  const sec=document.getElementById("sec-pend-cc"); if(!sec) return;
+  const pend=window._medtrabPendentes||[];
+  const salvos=Object.keys(medtrabCcPorCargo);
+  if(tipoRateioSelecionado!=="MEDICINA DO TRABALHO"||(!pend.length&&!salvos.length)){ sec.classList.add("hidden"); return; }
+  const ccDesc=window._ccDescMapAtual||{};
+  // lista de sugestões (CC + descrição) para o campo de digitação
+  const dl=document.getElementById("dl-cc-pend");
+  dl.innerHTML="";
+  Object.keys(ccDesc).sort().forEach(cc=>{ const o=document.createElement("option"); o.value=cc; o.label=cc+" — "+(ccDesc[cc]||""); dl.appendChild(o); });
+
+  const porCargo={};
+  pend.forEach(p=>{
+    if(!porCargo[p.cargo]) porCargo[p.cargo]={cargo:p.cargo,nomes:[],unidades:new Set()};
+    porCargo[p.cargo].nomes.push(p.nome);
+    if(p.unidade) porCargo[p.cargo].unidades.add(p.unidade);
+  });
+  const grupos=Object.values(porCargo).sort((a,b)=>b.nomes.length-a.nomes.length||a.cargo.localeCompare(b.cargo));
+
+  const tbl=document.getElementById("tbl-pend-cc"); tbl.innerHTML="";
+  const thead=document.createElement("tr");
+  ["Cargo","Colaboradores","Unidade(s)","Centro de Custo"].forEach(h=>{ const th=document.createElement("th"); th.textContent=h; thead.appendChild(th); });
+  tbl.appendChild(thead);
+  function linha(cargo,qtd,titulo,unidades,valorInicial,statusSalvo){
+    const tr=document.createElement("tr");
+    const tdC=document.createElement("td"); tdC.textContent=cargo; tdC.title=cargo;
+    const tdQ=document.createElement("td"); tdQ.textContent=statusSalvo?"salvo":String(qtd); tdQ.title=titulo||"";
+    const tdU=document.createElement("td"); const u=[...unidades]; tdU.textContent=u.slice(0,2).join(" · ")+(u.length>2?" (+"+(u.length-2)+")":""); tdU.title=u.join("\n");
+    const tdI=document.createElement("td");
+    const inp=document.createElement("input"); inp.type="text"; inp.className="pend-input"; inp.setAttribute("list","dl-cc-pend");
+    inp.placeholder=statusSalvo?"(apague para remover)":"CC com 11 dígitos"; inp.value=valorInicial||"";
+    inp.dataset.cargo=cargo; inp.dataset.salvo=statusSalvo?"1":"0";
+    const desc=document.createElement("span"); desc.className="pend-desc";
+    const atualizaDesc=()=>{ const v=padCC((inp.value||"").trim().split(/[\s—]/)[0]); desc.textContent=inp.value.trim()?(ccDesc[v]||"CC não encontrado na base"):""; desc.classList.toggle("pend-erro",!!inp.value.trim()&&!ccDesc[v]); };
+    inp.addEventListener("input",atualizaDesc); atualizaDesc();
+    tdI.appendChild(inp); tdI.appendChild(desc);
+    tr.appendChild(tdC); tr.appendChild(tdQ); tr.appendChild(tdU); tr.appendChild(tdI);
+    tbl.appendChild(tr);
+  }
+  grupos.forEach(g=>linha(g.cargo,g.nomes.length,g.nomes.slice(0,25).join("\n")+(g.nomes.length>25?"\n…":""),g.unidades,"",false));
+  // cargos já salvos que NÃO estão pendentes agora — ficam editáveis (apagar o CC remove)
+  salvos.filter(c=>!porCargo[c]).sort().forEach(c=>linha(c,0,"",[],medtrabCcPorCargo[c],true));
+
+  const nPend=grupos.length, nColab=pend.length;
+  document.getElementById("txt-pend-cc").innerHTML=nPend
+    ? "<strong>"+nColab+" colaborador(es) da Fatura sem CC</strong> em <strong>"+nPend+" cargo(s)</strong>: não estão na Folha e a Fatura não informa o setor. Digite o Centro de Custo de cada cargo (ou escolha na lista) e clique em salvar — o CC fica guardado neste navegador e vale para os próximos meses."
+    : "Nenhum colaborador pendente neste rateio. Abaixo estão os CCs por cargo já salvos neste navegador (apague um valor e salve para removê-lo).";
+  document.getElementById("msg-pend-cc").textContent="";
+  sec.classList.remove("hidden");
+}
+function salvarPendMedTrab(){
+  const msg=document.getElementById("msg-pend-cc");
+  const ccDesc=window._ccDescMapAtual||{};
+  const novo={...medtrabCcPorCargo};
+  const erros=[]; let alterados=0;
+  document.querySelectorAll("#tbl-pend-cc input.pend-input").forEach(inp=>{
+    const cargo=inp.dataset.cargo;
+    const bruto=(inp.value||"").trim();
+    if(!bruto){
+      if(inp.dataset.salvo==="1"&&novo[cargo]!==undefined){ delete novo[cargo]; alterados++; }
+      return;
+    }
+    const cc=padCC(bruto.split(/[\s—]/)[0]);
+    if(Object.keys(ccDesc).length&&!ccDesc[cc]){ erros.push(cargo+" → "+bruto); return; }
+    if(novo[cargo]!==cc){ novo[cargo]=cc; alterados++; }
+  });
+  if(erros.length){
+    msg.textContent="CC não encontrado na base para: "+erros.join("; ")+". Corrija e salve de novo.";
+    msg.className="pend-msg pend-erro"; return;
+  }
+  Object.keys(medtrabCcPorCargo).forEach(k=>delete medtrabCcPorCargo[k]);
+  Object.assign(medtrabCcPorCargo,novo);
+  salvarMapaPersistido(CHAVE_MEDTRAB_CC_CARGO,medtrabCcPorCargo);
+  if(!alterados){ msg.textContent="Nada novo para salvar."; msg.className="pend-msg"; return; }
+  msg.textContent=alterados+" cargo(s) salvo(s). Reprocessando…"; msg.className="pend-msg";
+  runRateio();
+}
+document.getElementById("btn-salvar-pend-cc").addEventListener("click",salvarPendMedTrab);
 
 function showResult(rows,semCC,nfCount,nfsComProblema,validacaoBeneficios,colabsDemitidos,resumoFilial,fornecedoresExcluidos,concentracaoRisco,cpfNomesDivergentes,ajustesArredondamento,seguroVidaStats,cargosNaoEncontrados,impactoRegrasEspeciais,rateioPorColaborador,ccBaseStats,provisoesMedTrabalho,colabsSemNF){
   const est=rows.filter(r=>r.$TAG==="EST");
@@ -2364,7 +2578,11 @@ function showResult(rows,semCC,nfCount,nfsComProblema,validacaoBeneficios,colabs
     </div>`;
 
   const al=document.getElementById("alerts-area"); al.innerHTML="";
-  if(semCC.length) al.innerHTML+=`<div class="alert aw">⚠️ ${semCC.length} CPF(s) sem CC — detalhes na aba Pendencias do Excel</div>`;
+  if(semCC.length) al.innerHTML+=`<div class="alert aw">⚠️ ${semCC.length} CPF(s) sem CC — detalhes na aba Pendencias do Excel${(window._medtrabPendentes&&window._medtrabPendentes.length)?" — preencha o CC por cargo no cartão &quot;Pendências de Centro de Custo&quot; abaixo":""}</div>`;
+  const stCC=window._medtrabStatsCC;
+  if(stCC&&(stCC.salvoPorCargo||stCC.unicoPorCargo)){
+    al.innerHTML+=`<div class="alert as">ℹ️ Colaboradores da Fatura fora da Folha com CC definido sem o setor: ${stCC.salvoPorCargo} pelo CC salvo por cargo, ${stCC.unicoPorCargo} por cargo com CC único na tabela padrão.</div>`;
+  }
   if(colabsDemitidos&&colabsDemitidos.length){
     const totalDem=colabsDemitidos.reduce((s,c)=>s+c.valor,0);
     const porSituacao={};
@@ -2704,7 +2922,11 @@ document.addEventListener('DOMContentLoaded',function(){
     },{rootMargin:'-45% 0px -45% 0px'});
     order.forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
   }catch(e){}
-  function hasFile(id){var el=document.getElementById(id);return !!(el&&el.files&&el.files.length>0);}
+  function hasFile(id){
+    if(id==='f-nf') return !!parsed.nf;   // o arquivo carregado vale mais que o campo (que é limpo ao substituir)
+    if(id==='f-ben') return !!parsed.ben;
+    var el=document.getElementById(id);return !!(el&&el.files&&el.files.length>0);
+  }
   function vis(id){var el=document.getElementById(id);return !!(el&&!el.classList.contains('hidden'));}
   function setDone(id,on){var s=steps[id];if(s)s.classList.toggle('done',!!on);}
   function refresh(){
@@ -2738,6 +2960,53 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     try{ new MutationObserver(sync).observe(fn,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']}); }catch(e){}
     sync();
+  });
+});
+</script>
+<script>
+/* Substituir / Remover o Razão-NF e a Base de Benefícios já carregados */
+document.addEventListener('DOMContentLoaded',function(){
+  function esconderResultado(){ var r=document.getElementById('result-area'); if(r) r.classList.add('hidden'); }
+  ['nf','ben'].forEach(function(k){
+    var inp=document.getElementById('f-'+k);
+    if(!inp) return;
+    // limpa o campo ao abrir o seletor: permite reenviar o MESMO arquivo (ex.: planilha corrigida com o mesmo nome)
+    inp.addEventListener('click',function(){ this.value=''; });
+    inp.addEventListener('change',esconderResultado);
+  });
+  function remover(k){
+    var inp=document.getElementById('f-'+k);
+    if(inp) inp.value='';
+    if(k==='nf'){
+      delete parsed.nf; parsed._nfSintetica=false;
+      document.getElementById('map-nf').innerHTML='';
+      document.getElementById('sec-map').classList.add('hidden');
+      onTipoRateioChange(); // reatualiza listas de fornecedores, texto do campo e botão Processar
+      // Medicina do Trabalho: sem Razão/NF volta para a provisão gerada da Fatura
+      if(tipoRateioSelecionado==='MEDICINA DO TRABALHO' && parsed.fatura){
+        var ls=gerarNFSinteticaMedTrabalho(parsed.fatura);
+        parsed.nf={rows:ls,cols:ls.length?Object.keys(ls[0]):[]};
+        parsed._nfSintetica=true;
+        document.getElementById('fn-nf').textContent='Provisão gerada automaticamente da Fatura — '+ls.length+' unidade(s)';
+        renderMap('nf',parsed.nf.cols);
+        popularFornecedores(); popularFornecedoresAM(); popularDeParaFornecedor(); checkReady();
+      }
+    } else {
+      delete parsed.ben;
+      document.getElementById('map-ben').innerHTML='';
+      document.getElementById('sec-map-ben').classList.add('hidden');
+      document.getElementById('fn-ben').textContent='nenhum arquivo';
+      checkReady();
+    }
+    esconderResultado();
+  }
+  document.querySelectorAll('.ub-btn').forEach(function(b){
+    b.addEventListener('click',function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      var k=b.getAttribute('data-key');
+      if(b.getAttribute('data-act')==='replace'){ document.getElementById('f-'+k).click(); }
+      else { remover(k); }
+    });
   });
 });
 </script>
